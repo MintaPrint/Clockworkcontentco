@@ -1095,6 +1095,7 @@
       form.style.display = 'none';
       summary.style.display = 'none';
       thanks.classList.add('show');
+      if (typeof gtag === 'function') gtag('event', 'order_submitted', { pack: data.pack });
       thanks.scrollIntoView({ behavior: 'smooth', block: 'center' });
     } catch (err) {
       submitBtn.disabled = false;
@@ -1104,5 +1105,12 @@
   });
 </script>
 
+<script>
+  // Track clicks on email links as enquiries
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="mailto:"]');
+    if (a && typeof gtag === 'function') gtag('event', 'email_click');
+  });
+</script>
 </body>
 </html>
