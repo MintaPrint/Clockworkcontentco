@@ -26,262 +26,9 @@
 <link rel="icon" type="image/png" sizes="48x48" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-  :root {
-    --accent: #E8633A;
-    --accent2: #6B7A5A;
-    --ink: #14130F;
-    --paper: #F5F1EA;
-    --paper-soft: #EDE7DC;
-    --paper-deep: #E6DFD1;
-    --muted: #6A665C;
-    --line: rgba(20,19,15,0.10);
-    --line-soft: rgba(20,19,15,0.06);
-    --line-strong: rgba(20,19,15,0.18);
-  }
-
-  *, *::before, *::after { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; }
-  body {
-    background: var(--paper);
-    color: var(--ink);
-    font-family: 'Inter', system-ui, sans-serif;
-    font-size: 16px; line-height: 1.5;
-    -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
-  }
-
-  .serif { font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; }
-  .mono  { font-family: 'JetBrains Mono', monospace; }
-  .eyebrow {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 11px; letter-spacing: 1.6px;
-    text-transform: uppercase; color: var(--muted);
-  }
-  h1, h2, h3 { margin: 0; font-weight: 400; letter-spacing: -0.02em; }
-  p { margin: 0; }
-  a { color: inherit; text-decoration: none; }
-  button { font-family: inherit; cursor: pointer; }
-
-  .shell { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
-  @media (max-width: 640px) { .shell { padding: 0 20px; } }
-
-  .nav {
-    position: sticky; top: 0; z-index: 50;
-    background: rgba(245, 241, 234, 0.82);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border-bottom: 1px solid var(--line-soft);
-  }
-  .nav-inner {
-    display: flex; align-items: center; justify-content: space-between;
-    height: 68px;
-  }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: -0.2px; }
-  .brand-mark {
-    width: 30px; height: 30px; border-radius: 999px;
-    border: 1.5px solid var(--ink);
-    position: relative; flex-shrink: 0;
-  }
-  .brand-mark::before, .brand-mark::after {
-    content: ''; position: absolute; background: var(--ink);
-    left: 50%; transform-origin: bottom center;
-    border-radius: 2px;
-  }
-  .brand-mark::before {
-    width: 1.5px; height: 10px; top: 5px;
-    transform: translateX(-50%) rotate(45deg);
-    animation: tick-minute 60s linear infinite;
-  }
-  .brand-mark::after {
-    width: 2px; height: 7px; top: 8px;
-    transform: translateX(-50%) rotate(120deg);
-    animation: tick-hour 600s linear infinite;
-  }
-  .brand-mark-dot {
-    position: absolute; left: 50%; top: 50%;
-    width: 3px; height: 3px; border-radius: 999px;
-    background: var(--accent);
-    transform: translate(-50%, -50%);
-  }
-  @keyframes tick-minute { to { transform: translateX(-50%) rotate(405deg); } }
-  @keyframes tick-hour   { to { transform: translateX(-50%) rotate(480deg); } }
-
-  .nav-links { display: flex; align-items: center; gap: 28px; }
-  .nav-links a {
-    font-size: 14px; color: var(--muted); font-weight: 500;
-    transition: color .15s ease;
-  }
-  .nav-links a:hover { color: var(--ink); }
-  .nav-links a.active { color: var(--ink); }
-  @media (max-width: 720px) {
-    .nav-links a:not(.btn) { display: none; }
-  }
-
-  .btn {
-    display: inline-flex; align-items: center; gap: 8px;
-    padding: 11px 20px; border-radius: 999px;
-    font-size: 14px; font-weight: 600; letter-spacing: -0.1px;
-    border: 1px solid transparent;
-    transition: transform .12s ease, background .15s ease, color .15s ease, border-color .15s ease;
-  }
-  .btn-primary { background: var(--ink); color: var(--paper); }
-  .btn-primary:hover { transform: translateY(-1px); }
-  .btn-ghost { background: transparent; color: var(--ink); border-color: var(--line-strong); }
-  .btn-ghost:hover { background: var(--paper-soft); }
-  .btn-sm { padding: 8px 16px; font-size: 13px; }
-  .btn .arrow { transition: transform .15s ease; }
-  .btn:hover .arrow { transform: translateX(3px); }
-
-  .hero { padding: 100px 0 60px; position: relative; }
-  .hero-tag { margin-bottom: 24px; }
-  .hero-tag::before {
-    content: ''; display: inline-block; width: 6px; height: 6px;
-    border-radius: 999px; background: var(--accent);
-    margin-right: 10px; vertical-align: middle;
-    animation: pulse 2s ease-in-out infinite;
-  }
-  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
-
-  .hero h1 {
-    font-family: 'Instrument Serif', Georgia, serif;
-    font-size: clamp(44px, 7vw, 88px);
-    line-height: 0.98; letter-spacing: -0.03em;
-    margin-bottom: 24px;
-    max-width: 900px;
-  }
-  .hero h1 em {
-    color: var(--accent);
-    font-style: italic;
-  }
-  .hero-sub {
-    font-size: 19px; line-height: 1.5; color: var(--muted);
-    max-width: 620px;
-  }
-
-  /* Filter chips */
-  .filters {
-    display: flex; gap: 10px; flex-wrap: wrap;
-    margin: 40px 0 0;
-    border-top: 1px solid var(--line);
-    padding-top: 28px;
-  }
-  .chip {
-    background: transparent;
-    border: 1px solid var(--line-strong);
-    border-radius: 999px;
-    padding: 8px 16px;
-    font-size: 13px; font-weight: 500;
-    color: var(--ink);
-    cursor: pointer;
-    transition: background .15s ease, color .15s ease, border-color .15s ease;
-  }
-  .chip:hover { background: var(--paper-soft); }
-  .chip.active {
-    background: var(--ink);
-    color: var(--paper);
-    border-color: var(--ink);
-  }
-
-  section { padding: 50px 0 100px; }
-  #portfolio { padding-bottom: 20px; }
-
-  .gallery {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px;
-  }
-  @media (max-width: 980px) { .gallery { grid-template-columns: repeat(2, 1fr); } }
-  @media (max-width: 640px) { .gallery { grid-template-columns: 1fr; } }
-
-  .gallery-card {
-    background: #fff;
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    overflow: hidden;
-    display: flex; flex-direction: column;
-    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
-  }
-  .gallery-card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 2px 4px rgba(20,19,15,0.06), 0 20px 50px rgba(20,19,15,0.08);
-    border-color: var(--line-strong);
-  }
-  .gallery-card.hidden { display: none; }
-
-  .gallery-thumb {
-    aspect-ratio: 16 / 10;
-    background: var(--paper-deep);
-    display: grid; place-items: center;
-    color: var(--muted);
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 12px; letter-spacing: 0.5px;
-    border-bottom: 1px solid var(--line-soft);
-    position: relative;
-    overflow: hidden;
-  }
-  .gallery-tag {
-    position: absolute; top: 12px; left: 12px;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase;
-    background: rgba(20,19,15,0.85);
-    color: var(--paper);
-    padding: 4px 8px; border-radius: 999px;
-    backdrop-filter: blur(4px);
-  }
-  .gallery-body {
-    padding: 22px 24px 24px;
-    display: flex; flex-direction: column; gap: 10px;
-    flex: 1;
-  }
-  .gallery-body h3 {
-    font-family: 'Instrument Serif', Georgia, serif;
-    font-size: 24px; letter-spacing: -0.01em;
-    margin-bottom: 2px;
-  }
-  .gallery-body p {
-    font-size: 14px; color: var(--muted); line-height: 1.55;
-    margin-bottom: 8px;
-    flex: 1;
-  }
-  .gallery-actions {
-    display: flex; gap: 10px; flex-wrap: wrap;
-  }
-
-  /* CTA band */
-  .cta-band {
-    background: var(--paper-soft);
-    border-top: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-    padding: 60px 0;
-  }
-  .cta-band .row {
-    display: flex; justify-content: space-between; align-items: center; gap: 32px;
-    flex-wrap: wrap;
-  }
-  .cta-band h2 {
-    font-family: 'Instrument Serif', Georgia, serif;
-    font-size: clamp(28px, 3.5vw, 42px);
-    letter-spacing: -0.02em; line-height: 1.1;
-    max-width: 620px;
-  }
-
-  footer {
-    padding: 48px 0 40px; border-top: 1px solid var(--line);
-    font-size: 13px; color: var(--muted);
-  }
-  .foot {
-    display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap;
-  }
-
-  .reveal { opacity: 0; transform: translateY(16px); transition: opacity .7s ease, transform .7s ease; }
-  .reveal.on { opacity: 1; transform: none; }
-
-  @media (prefers-reduced-motion: reduce) {
-    * { animation: none !important; transition: none !important; }
-    .reveal { opacity: 1; transform: none; }
-  }
-</style>
-<link rel="stylesheet" href="mobile-nav.css">
+<link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,200..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css?v=2">
+<link rel="stylesheet" href="mobile-nav.css?v=2">
 </head>
 <body>
 
@@ -310,14 +57,16 @@
   </div>
 </header>
 
-<section class="hero shell">
-  <div class="eyebrow hero-tag reveal">Our work</div>
-  <h1 class="reveal">A look at recent <em>projects.</em></h1>
-  <p class="hero-sub reveal">A selection of the videos we've produced for clients across short-form, long-form, and recurring content.</p>
+<section class="hero page-hero" data-tone="dark">
+  <img class="art" src="images/art-screen.webp" alt="" width="900" height="900" decoding="async">
+  <div class="shell">
+    <h1 class="reveal">A look at recent projects.</h1>
+    <p class="hero-sub reveal">A selection of the videos we've produced for clients across short-form, long-form, and recurring content.</p>
 
-  <div class="filters reveal" id="filters">
-    <button class="chip active" data-filter="all">All</button>
-    <button class="chip" data-filter="short">Short-form</button>
+    <div class="filters reveal" id="filters">
+      <button class="chip active" data-filter="all">All</button>
+      <button class="chip" data-filter="short">Short-form</button>
+    </div>
   </div>
 </section>
 
@@ -331,7 +80,6 @@
         </a>
       </div>
       <div class="gallery-body">
-        <div class="eyebrow">Portfolio</div>
         <h3>Rhythmic 3D Printing Edit: Short-Form Showcase</h3>
         <p>A rhythmic short-form edit showcasing the 3D printing process, with tightly timed cuts and motion designed to hold attention on the feed.</p>
         <div class="gallery-actions">
@@ -348,7 +96,6 @@
         </a>
       </div>
       <div class="gallery-body">
-        <div class="eyebrow">Portfolio</div>
         <h3>Lo-fi Drone Footage Edit</h3>
         <p>Atmospheric drone footage paired with a laid-back lo-fi soundtrack, creating a calm, cinematic short-form edit.</p>
         <div class="gallery-actions">
@@ -365,7 +112,6 @@
         </a>
       </div>
       <div class="gallery-body">
-        <div class="eyebrow">Portfolio</div>
         <h3>Short-form Edit: Latest Project</h3>
         <p>A recent short-form edit produced for our client roster. Polished pacing, clean cuts, and built to perform on the feed.</p>
         <div class="gallery-actions">
@@ -382,7 +128,6 @@
         </a>
       </div>
       <div class="gallery-body">
-        <div class="eyebrow">Portfolio</div>
         <h3>Mixed Media Edit: Psychology of Envy</h3>
         <p>Real world footage blended with AI-generated brain anatomy visuals. Exploring what happens neurologically when envy is triggered.</p>
         <div class="gallery-actions">
@@ -399,7 +144,6 @@
         </a>
       </div>
       <div class="gallery-body">
-        <div class="eyebrow">Portfolio</div>
         <h3>Beat-Synced Edit: EV Battery Diagnostics Promo</h3>
         <p>A punchy short-form promo for an EV battery diagnostic company. Beat-synced transitions drive the pace. Built to grab attention on a scroll.</p>
         <div class="gallery-actions">
@@ -416,7 +160,6 @@
         </a>
       </div>
       <div class="gallery-body">
-        <div class="eyebrow">Portfolio</div>
         <h3>Fast-Cut Edit: Joinery Company Promo</h3>
         <p>Rhythmical edits and elaborate transitions for a joinery company. Fast-paced cuts matched to the beat, showcasing craftsmanship in motion.</p>
         <div class="gallery-actions">
@@ -427,21 +170,22 @@
   </div>
 </section>
 
-<section class="cta-band">
+<section class="cta-band" data-tone="dark">
   <div class="shell row">
     <h2>Like what you see? Start a pack of your own.</h2>
-    <a href="index.html#order" class="btn btn-primary">Order a pack <span class="arrow">→</span></a>
+    <a href="index.html#order" class="btn btn-primary">Order a pack</a>
   </div>
 </section>
 
-<footer>
+<footer data-tone="dark">
   <div class="shell foot">
     <div>© 2026 Clockwork Content. Short-form and long-form video, on schedule.</div>
-    <div><a href="index.html#order">Start a pack</a> · <a href="mailto:hello@ClockworkContentCo.com">hello@ClockworkContentCo.com</a></div>
+    <div><a href="index.html#order">Start a pack</a><a href="mailto:hello@ClockworkContentCo.com">hello@ClockworkContentCo.com</a></div>
   </div>
 </footer>
 
-<script src="mobile-nav.js"></script>
+<script src="site.js?v=2"></script>
+<script src="mobile-nav.js?v=2"></script>
 <script>
   // Reveal on scroll
   const reveals = document.querySelectorAll('.reveal');

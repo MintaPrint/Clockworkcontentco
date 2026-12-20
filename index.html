@@ -137,523 +137,10 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-  :root {
-    --accent: #E8633A;
-    --accent2: #6B7A5A;
-    --ink: #14130F;
-    --paper: #F5F1EA;
-    --paper-soft: #EDE7DC;
-    --paper-deep: #E6DFD1;
-    --muted: #6A665C;
-    --line: rgba(20,19,15,0.10);
-    --line-soft: rgba(20,19,15,0.06);
-    --line-strong: rgba(20,19,15,0.18);
-    --shadow: 0 1px 2px rgba(20,19,15,0.04), 0 10px 30px rgba(20,19,15,0.05);
-    --shadow-lift: 0 2px 4px rgba(20,19,15,0.06), 0 20px 50px rgba(20,19,15,0.08);
-  }
-
-  *, *::before, *::after { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; }
-  body {
-    background: var(--paper);
-    color: var(--ink);
-    font-family: 'Inter', system-ui, sans-serif;
-    font-size: 16px; line-height: 1.5;
-    -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
-  }
-
-  /* -------- typography -------- */
-  .serif { font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; }
-  .mono  { font-family: 'JetBrains Mono', monospace; }
-  .eyebrow {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 11px; letter-spacing: 1.6px;
-    text-transform: uppercase; color: var(--muted);
-  }
-  h1, h2, h3 { margin: 0; font-weight: 400; letter-spacing: -0.02em; }
-  p { margin: 0; }
-  a { color: inherit; text-decoration: none; }
-  button { font-family: inherit; cursor: pointer; }
-
-  /* -------- layout -------- */
-  .shell { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
-  @media (max-width: 640px) { .shell { padding: 0 20px; } }
-
-  /* -------- nav -------- */
-  .nav {
-    position: sticky; top: 0; z-index: 50;
-    background: rgba(245, 241, 234, 0.82);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border-bottom: 1px solid var(--line-soft);
-  }
-  .nav-inner {
-    display: flex; align-items: center; justify-content: space-between;
-    height: 68px;
-  }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: -0.2px; }
-  .brand-mark {
-    width: 30px; height: 30px; border-radius: 999px;
-    border: 1.5px solid var(--ink);
-    position: relative; flex-shrink: 0;
-  }
-  .brand-mark::before, .brand-mark::after {
-    content: ''; position: absolute; background: var(--ink);
-    left: 50%; transform-origin: bottom center;
-    border-radius: 2px;
-  }
-  .brand-mark::before { /* minute */
-    width: 1.5px; height: 10px; top: 5px;
-    transform: translateX(-50%) rotate(45deg);
-    animation: tick-minute 60s linear infinite;
-  }
-  .brand-mark::after { /* hour */
-    width: 2px; height: 7px; top: 8px;
-    transform: translateX(-50%) rotate(120deg);
-    animation: tick-hour 600s linear infinite;
-  }
-  .brand-mark-dot {
-    position: absolute; left: 50%; top: 50%;
-    width: 3px; height: 3px; border-radius: 999px;
-    background: var(--accent);
-    transform: translate(-50%, -50%);
-  }
-  @keyframes tick-minute { to { transform: translateX(-50%) rotate(405deg); } }
-  @keyframes tick-hour   { to { transform: translateX(-50%) rotate(480deg); } }
-
-  .nav-links { display: flex; align-items: center; gap: 28px; }
-  .nav-links a {
-    font-size: 14px; color: var(--muted); font-weight: 500;
-    transition: color .15s ease;
-  }
-  .nav-links a:hover { color: var(--ink); }
-  @media (max-width: 720px) {
-    .nav-links a:not(.btn) { display: none; }
-  }
-
-  /* -------- buttons -------- */
-  .btn {
-    display: inline-flex; align-items: center; gap: 8px;
-    padding: 11px 20px; border-radius: 999px;
-    font-size: 14px; font-weight: 600; letter-spacing: -0.1px;
-    border: 1px solid transparent;
-    transition: transform .12s ease, background .15s ease, color .15s ease, border-color .15s ease;
-  }
-  .btn-primary { background: var(--ink); color: var(--paper); }
-  .btn-primary:hover { transform: translateY(-1px); }
-  .btn-ghost { background: transparent; color: var(--ink); border-color: var(--line-strong); }
-  .btn-ghost:hover { background: var(--paper-soft); }
-  .btn-accent { background: var(--accent); color: #fff; }
-  .btn-accent:hover { transform: translateY(-1px); }
-  .btn .arrow { transition: transform .15s ease; }
-  .btn:hover .arrow { transform: translateX(3px); }
-
-  /* -------- hero -------- */
-  .hero { padding: 100px 0 80px; position: relative; }
-  .hero-tag { margin-bottom: 24px; }
-  .hero-tag::before {
-    content: ''; display: inline-block; width: 6px; height: 6px;
-    border-radius: 999px; background: var(--accent);
-    margin-right: 10px; vertical-align: middle;
-    animation: pulse 2s ease-in-out infinite;
-  }
-  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
-
-  .hero h1 {
-    font-family: 'Instrument Serif', Georgia, serif;
-    font-size: clamp(52px, 8vw, 104px);
-    line-height: 0.96; letter-spacing: -0.03em;
-    margin-bottom: 28px;
-    max-width: 980px;
-  }
-  .hero h1 em {
-    color: var(--accent);
-    font-style: italic;
-  }
-  .hero-sub {
-    font-size: 19px; line-height: 1.5; color: var(--muted);
-    max-width: 580px; margin-bottom: 36px;
-  }
-  .hero-cta { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 60px; }
-
-  /* metric strip */
-  .strip {
-    display: grid; grid-template-columns: repeat(4, 1fr);
-    gap: 0; border-top: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-    margin-top: 40px;
-  }
-  .strip-item {
-    padding: 22px 18px;
-    border-right: 1px solid var(--line-soft);
-  }
-  .strip-item:last-child { border-right: none; }
-  .strip-item .k { font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--muted); font-family: 'JetBrains Mono', monospace; margin-bottom: 6px; }
-  .strip-item .v { font-family: 'Instrument Serif', Georgia, serif; font-size: 28px; letter-spacing: -0.01em; line-height: 1; }
-  @media (max-width: 720px) {
-    .strip { grid-template-columns: repeat(2, 1fr); }
-    .strip-item { border-bottom: 1px solid var(--line-soft); }
-    .strip-item:nth-child(2n) { border-right: none; }
-    .strip-item:nth-last-child(-n+2) { border-bottom: none; }
-  }
-
-  /* -------- sections -------- */
-  section { padding: 100px 0; }
-  #packages { padding-bottom: 20px; }
-  #for { padding-top: 60px; padding-bottom: 40px; }
-  #faq { padding-top: 60px; }
-  .section-head { margin-bottom: 56px; max-width: 720px; }
-  .section-head h2 {
-    font-family: 'Instrument Serif', Georgia, serif;
-    font-size: clamp(40px, 5vw, 64px);
-    line-height: 1.02; letter-spacing: -0.02em;
-    margin-top: 12px; margin-bottom: 16px;
-  }
-  .section-head p { color: var(--muted); font-size: 17px; max-width: 560px; }
-
-  /* -------- packages -------- */
-  .packages {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
-  }
-  @media (max-width: 980px) { .packages { grid-template-columns: repeat(2, 1fr); } }
-  @media (max-width: 540px) { .packages { grid-template-columns: 1fr; } }
-
-  .pack {
-    background: #fff; border: 1px solid var(--line);
-    border-radius: 18px; padding: 28px 24px 24px;
-    display: flex; flex-direction: column; gap: 18px;
-    position: relative;
-    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
-  }
-  .pack:hover { transform: translateY(-3px); box-shadow: var(--shadow-lift); border-color: var(--line-strong); }
-  .pack.featured {
-    background: var(--ink); color: var(--paper);
-    border-color: var(--ink);
-  }
-  .pack.featured .pack-per { color: rgba(245,241,234,0.65); }
-  .pack.featured .pack-feat { color: rgba(245,241,234,0.88); }
-  .pack.featured .pack-feat::before { background: var(--accent); }
-  .pack.featured .btn-ghost { color: var(--paper); border-color: rgba(245,241,234,0.3); }
-  .pack.featured .btn-ghost:hover { background: rgba(255,255,255,0.08); }
-
-  .pack-badge {
-    position: absolute; top: 16px; right: 16px;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 10px; letter-spacing: 1.4px; text-transform: uppercase;
-    padding: 4px 8px; border-radius: 999px;
-    background: var(--accent); color: #fff;
-  }
-  .pack-num {
-    font-family: 'Instrument Serif', Georgia, serif;
-    font-size: 72px; line-height: 0.9; letter-spacing: -0.03em;
-  }
-  .pack-num-label {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase;
-    color: var(--muted); margin-top: 2px;
-  }
-  .pack.featured .pack-num-label { color: rgba(245,241,234,0.6); }
-  .pack-price {
-    font-family: 'Instrument Serif', Georgia, serif;
-    font-size: 36px; line-height: 1; letter-spacing: -0.02em;
-    display: flex; align-items: baseline; gap: 6px;
-  }
-  .pack-price span { font-size: 16px; color: var(--muted); font-family: 'Inter', system-ui; font-weight: 500; }
-  .pack.featured .pack-price span { color: rgba(245,241,234,0.6); }
-  .pack-price s.was {
-    font-size: 22px; color: var(--muted); text-decoration-thickness: 1.5px;
-  }
-  .pack.featured .pack-price s.was { color: rgba(245,241,234,0.55); }
-  .section-head .sale-note {
-    display: inline-block; margin-top: 16px; padding: 7px 12px; border-radius: 6px;
-    background: rgba(232,99,58,0.12); color: var(--ink); font-size: 15px; max-width: none;
-  }
-  .section-head .sale-note strong { color: var(--accent); font-weight: 600; }
-  .pack-per {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 11px; color: var(--muted);
-    letter-spacing: 0.4px;
-  }
-  .pack-feats {
-    list-style: none; padding: 0; margin: 0;
-    display: flex; flex-direction: column; gap: 8px;
-    flex: 1;
-  }
-  .pack-feat {
-    font-size: 14px; color: var(--ink); display: flex; gap: 10px; align-items: flex-start;
-  }
-  .pack-feat::before {
-    content: ''; display: block; flex-shrink: 0;
-    width: 14px; height: 14px; border-radius: 999px;
-    background: var(--paper-deep);
-    margin-top: 2px;
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><path d='M2 5l2 2 4-4' stroke='%2314130F' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>");
-    background-size: 10px; background-repeat: no-repeat; background-position: center;
-  }
-  .pack.featured .pack-feat::before { background-color: var(--accent); background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><path d='M2 5l2 2 4-4' stroke='white' stroke-width='1.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>"); }
-  .pack .btn { justify-content: center; width: 100%; }
-
-  /* -------- how it works -------- */
-  .how { background: var(--paper-soft); }
-  .steps {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
-    border-top: 1px solid var(--line);
-  }
-  @media (max-width: 820px) { .steps { grid-template-columns: repeat(2, 1fr); } }
-  @media (max-width: 480px) { .steps { grid-template-columns: 1fr; } }
-  .step {
-    padding: 32px 24px 28px;
-    border-right: 1px solid var(--line-soft);
-    border-bottom: 1px solid var(--line-soft);
-    position: relative;
-  }
-  .step:last-child { border-right: none; }
-  @media (max-width: 820px) {
-    .step:nth-child(2n) { border-right: none; }
-  }
-  .step-num {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 11px; letter-spacing: 1.6px; color: var(--accent);
-    margin-bottom: 24px;
-    display: flex; align-items: center; gap: 10px;
-  }
-  .step-num::after {
-    content: ''; height: 1px; flex: 1; background: var(--line);
-  }
-  .step h3 {
-    font-family: 'Instrument Serif', Georgia, serif;
-    font-size: 30px; line-height: 1.05; margin-bottom: 12px;
-  }
-  .step p { font-size: 14px; color: var(--muted); line-height: 1.55; }
-
-  /* -------- who it's for -------- */
-  .audiences {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;
-  }
-  @media (max-width: 820px) { .audiences { grid-template-columns: 1fr; } }
-  .audience {
-    padding: 32px 28px; border: 1px solid var(--line); border-radius: 18px;
-    background: #fff;
-    display: flex; flex-direction: column; gap: 14px;
-  }
-  .audience-icon {
-    width: 44px; height: 44px; border-radius: 12px;
-    background: var(--paper-deep);
-    display: grid; place-items: center;
-    font-family: 'Instrument Serif', Georgia, serif;
-    font-size: 24px; color: var(--ink);
-    font-style: italic;
-  }
-  .audience h3 {
-    font-family: 'Instrument Serif', Georgia, serif;
-    font-size: 28px; letter-spacing: -0.01em;
-  }
-  .audience p { font-size: 14px; color: var(--muted); line-height: 1.6; }
-
-  /* -------- FAQ -------- */
-  .faq-grid { display: grid; grid-template-columns: 280px 1fr; gap: 60px; }
-  @media (max-width: 820px) { .faq-grid { grid-template-columns: 1fr; gap: 40px; } }
-  .faq-list { border-top: 1px solid var(--line); }
-  .faq-item {
-    border-bottom: 1px solid var(--line);
-    padding: 20px 0;
-  }
-  .faq-q {
-    width: 100%; background: none; border: none; padding: 0;
-    display: flex; justify-content: space-between; align-items: center; gap: 20px;
-    font-family: 'Instrument Serif', Georgia, serif;
-    font-size: 22px; letter-spacing: -0.01em; color: var(--ink);
-    text-align: left;
-  }
-  .faq-q::after {
-    content: '+'; font-family: 'JetBrains Mono', monospace;
-    font-size: 20px; color: var(--muted);
-    transition: transform .2s ease;
-    flex-shrink: 0;
-  }
-  .faq-item.open .faq-q::after { transform: rotate(45deg); }
-  .faq-a {
-    max-height: 0; overflow: hidden;
-    transition: max-height .25s ease, padding .25s ease;
-    color: var(--muted); font-size: 15px; line-height: 1.6;
-  }
-  .faq-item.open .faq-a { max-height: 300px; padding-top: 12px; }
-
-  /* -------- order form -------- */
-  .order { background: var(--ink); color: var(--paper); }
-  .order .section-head h2 { color: var(--paper); }
-  .order .section-head p { color: rgba(245,241,234,0.65); }
-  .order .eyebrow { color: rgba(245,241,234,0.5); }
-
-  .order-form {
-    display: grid; grid-template-columns: 1.1fr 1fr; gap: 48px;
-    align-items: start;
-  }
-  @media (max-width: 820px) { .order-form { grid-template-columns: 1fr; gap: 32px; } }
-
-  .form-block { display: flex; flex-direction: column; gap: 22px; }
-
-  .field {
-    display: flex; flex-direction: column; gap: 8px;
-  }
-  .field-label {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase;
-    color: rgba(245,241,234,0.55);
-  }
-  .field-label .req { color: var(--accent); }
-  .input, .textarea {
-    background: rgba(255,255,255,0.04);
-    border: 1px solid rgba(245,241,234,0.15);
-    border-radius: 10px;
-    padding: 13px 14px;
-    color: var(--paper);
-    font-family: 'Inter', system-ui;
-    font-size: 15px;
-    transition: border-color .15s ease, background .15s ease;
-    outline: none;
-  }
-  .input:focus, .textarea:focus {
-    border-color: var(--accent);
-    background: rgba(255,255,255,0.06);
-  }
-  .input::placeholder, .textarea::placeholder { color: rgba(245,241,234,0.35); }
-  .textarea { resize: vertical; min-height: 110px; font-family: 'Inter', system-ui; }
-
-  /* package radio cards */
-  .pack-picker {
-    display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
-  }
-  .pack-pick {
-    position: relative;
-    border: 1px solid rgba(245,241,234,0.15);
-    border-radius: 12px;
-    padding: 14px 14px;
-    cursor: pointer;
-    transition: border-color .15s ease, background .15s ease;
-    background: rgba(255,255,255,0.02);
-  }
-  .pack-pick:hover { border-color: rgba(245,241,234,0.3); }
-  .pack-pick input { position: absolute; opacity: 0; pointer-events: none; }
-  .pack-pick input:checked + .pack-pick-body {
-    /* handled on parent */
-  }
-  .pack-pick:has(input:checked) {
-    border-color: var(--accent);
-    background: rgba(232,99,58,0.08);
-  }
-  .pack-pick-top {
-    display: flex; justify-content: space-between; align-items: baseline;
-    margin-bottom: 4px;
-  }
-  .pack-pick-n {
-    font-family: 'Instrument Serif', Georgia, serif;
-    font-size: 28px; line-height: 1; letter-spacing: -0.01em;
-  }
-  .pack-pick-price {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 13px; color: var(--paper); font-weight: 500;
-  }
-  .pack-pick-sub {
-    font-size: 12px; color: rgba(245,241,234,0.5);
-  }
-
-  .submit-row { display: flex; flex-direction: column; gap: 14px; margin-top: 8px; }
-  .submit-btn {
-    background: var(--accent); color: #fff;
-    border: none; border-radius: 999px;
-    padding: 15px 24px; font-size: 15px; font-weight: 600;
-    letter-spacing: -0.1px;
-    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-    cursor: pointer;
-    transition: transform .12s ease, background .15s ease;
-  }
-  .submit-btn:hover { transform: translateY(-1px); background: #f17043; }
-  .submit-btn:disabled { opacity: 0.6; cursor: wait; transform: none; }
-  .legal { font-size: 12px; color: rgba(245,241,234,0.5); line-height: 1.5; }
-
-  /* order summary */
-  .summary {
-    border: 1px solid rgba(245,241,234,0.12);
-    border-radius: 16px;
-    padding: 28px;
-    background: rgba(255,255,255,0.02);
-    position: sticky; top: 88px;
-  }
-  .summary h3 {
-    font-family: 'Instrument Serif', Georgia, serif;
-    font-size: 24px; margin-bottom: 20px;
-  }
-  .summary-line {
-    display: flex; justify-content: space-between; align-items: baseline;
-    padding: 12px 0;
-    border-bottom: 1px solid rgba(245,241,234,0.08);
-    font-size: 14px;
-  }
-  .summary-line:last-of-type { border-bottom: none; }
-  .summary-line .k { color: rgba(245,241,234,0.6); }
-  .summary-line .v { font-family: 'JetBrains Mono', monospace; }
-  .summary-total {
-    display: flex; justify-content: space-between; align-items: baseline;
-    margin-top: 16px; padding-top: 16px;
-    border-top: 1px solid rgba(245,241,234,0.2);
-  }
-  .summary-total .k {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase;
-    color: rgba(245,241,234,0.55);
-  }
-  .summary-total .v {
-    font-family: 'Instrument Serif', Georgia, serif;
-    font-size: 36px; letter-spacing: -0.02em;
-  }
-  .summary-note { font-size: 12px; color: rgba(245,241,234,0.45); margin-top: 16px; line-height: 1.5; }
-
-  /* success overlay */
-  .thanks {
-    display: none;
-    padding: 48px 32px; border-radius: 18px;
-    background: rgba(255,255,255,0.04);
-    border: 1px solid rgba(245,241,234,0.15);
-    text-align: center;
-  }
-  .thanks.show { display: block; }
-  .thanks-mark {
-    width: 56px; height: 56px; border-radius: 999px;
-    background: var(--accent);
-    display: grid; place-items: center;
-    margin: 0 auto 22px;
-    color: #fff;
-  }
-  .thanks h3 {
-    font-family: 'Instrument Serif', Georgia, serif;
-    font-size: 36px; letter-spacing: -0.02em;
-    margin-bottom: 12px;
-  }
-  .thanks p { color: rgba(245,241,234,0.65); max-width: 420px; margin: 0 auto; font-size: 15px; }
-
-  /* -------- footer -------- */
-  footer {
-    padding: 48px 0 40px; border-top: 1px solid var(--line);
-    font-size: 13px; color: var(--muted);
-  }
-  .foot {
-    display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap;
-  }
-
-  /* reveal animation */
-  .reveal { opacity: 0; transform: translateY(16px); transition: opacity .7s ease, transform .7s ease; }
-  .reveal.on { opacity: 1; transform: none; }
-
-  @media (prefers-reduced-motion: reduce) {
-    * { animation: none !important; transition: none !important; }
-    .reveal { opacity: 1; transform: none; }
-  }
-</style>
-<link rel="stylesheet" href="mobile-nav.css">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,200..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css?v=2">
+<link rel="stylesheet" href="mobile-nav.css?v=2">
 </head>
 <body>
 
@@ -684,27 +171,53 @@
 </header>
 
 <!-- HERO -->
-<section class="hero shell">
-  <div class="eyebrow hero-tag reveal">Short-form video &middot; On schedule</div>
-  <h1 class="reveal">Short-form video, delivered like <em>clockwork.</em></h1>
-  <p class="hero-sub reveal">Short-form and long-form video packs for creators, agencies, and small brands. You brief us once. We draft the scripts, cut the footage, burn the captions, provide standard narration, and send you posting-ready MP4s.</p>
-  <div class="hero-cta reveal">
-    <a href="#packages" class="btn btn-primary">See packages <span class="arrow">&rarr;</span></a>
-    <a href="#how" class="btn btn-ghost">How it works</a>
-  </div>
+<section class="hero home-hero" id="hero" data-tone="hero">
+  <div class="hero-stage">
+    <canvas id="hero-gl" aria-hidden="true"></canvas>
+    <img class="hero-still" src="images/art-watch.webp" alt="" width="900" height="900" decoding="async" loading="lazy">
 
-  <div class="strip reveal">
-    <div class="strip-item"><div class="k">Turnaround</div><div class="v">48 to 72h</div></div>
-    <div class="strip-item"><div class="k">Format</div><div class="v">9:16</div></div>
-    <div class="strip-item"><div class="k">Revisions</div><div class="v">3 rounds</div></div>
-    <div class="strip-item"><div class="k">Ownership</div><div class="v">Yours</div></div>
+    <div class="hero-copy fx" id="c-intro">
+      <h1>Short-form video, delivered like clockwork.</h1>
+      <p class="hero-sub">Short-form and long-form video packs for creators, agencies, and small brands. You brief us once. We draft the scripts, cut the footage, burn the captions, provide standard narration, and send you posting-ready MP4s.</p>
+      <div class="hero-cta">
+        <a href="#packages" class="btn btn-primary">See packages</a>
+        <a href="#how" class="btn btn-ghost">How it works</a>
+      </div>
+      <div class="strip">
+        <div class="strip-item"><div class="k">Turnaround</div><div class="v">48 to 72h</div></div>
+        <div class="strip-item"><div class="k">Format</div><div class="v">9:16</div></div>
+        <div class="strip-item"><div class="k">Revisions</div><div class="v">3 rounds</div></div>
+        <div class="strip-item"><div class="k">Ownership</div><div class="v">Yours</div></div>
+      </div>
+    </div>
+
+    <div class="hero-beats" aria-hidden="true">
+      <p class="beat fx" id="b1">You brief us once.</p>
+      <p class="beat fx" id="b2">We draft the scripts, cut the footage, burn the captions and add the narration.</p>
+      <p class="beat fx" id="b3">Then we send you posting-ready MP4s.</p>
+    </div>
+
+    <div class="hero-copy hero-end fx" id="c-end">
+      <h2>First videos in 48 to 72 hours.</h2>
+      <div class="hero-cta">
+        <a href="#packages" class="btn btn-primary">See packages</a>
+        <a href="#how" class="btn btn-ghost">How it works</a>
+      </div>
+    </div>
+
+    <div class="tag" data-part="script" aria-hidden="true"><i></i><span>Script</span></div>
+    <div class="tag" data-part="voice" aria-hidden="true"><i></i><span>Voiceover</span></div>
+    <div class="tag" data-part="broll" aria-hidden="true"><i></i><span>B-roll</span></div>
+    <div class="tag" data-part="captions" aria-hidden="true"><i></i><span>Captions</span></div>
+    <div class="tag" data-part="brand" aria-hidden="true"><i></i><span>Brand kit</span></div>
+    <div class="tag" data-part="render" aria-hidden="true"><i></i><span>Final render</span></div>
+    <div class="hint" id="hint" aria-hidden="true">Scroll<b></b></div>
   </div>
 </section>
 
 <!-- PACKAGES -->
 <section id="packages" class="shell">
   <div class="section-head reveal">
-    <div class="eyebrow">Packages</div>
     <h2>Pick a pack. Get it posted.</h2>
     <p>Every pack includes scripting, voiceover, captions, b-roll, and final rendering. Bigger packs unlock a lower per-video rate.</p>
     <p class="sale-note"><strong>Sale:</strong> 30% off every pack until 30 November 2026.</p>
@@ -792,10 +305,9 @@
 </section>
 
 <!-- HOW IT WORKS -->
-<section id="how" class="how">
+<section id="how" class="how" data-tone="dark">
   <div class="shell">
     <div class="section-head reveal">
-      <div class="eyebrow">How it works</div>
       <h2>Four steps. No meetings.</h2>
       <p>You fill out a brief. We do everything else. Your inbox fills with MP4s.</p>
     </div>
@@ -803,22 +315,22 @@
   <div class="shell">
     <div class="steps">
       <div class="step reveal">
-        <div class="step-num">01 &middot; Brief</div>
+        <div class="step-num"><b>01</b> Brief</div>
         <h3>Tell us your niche</h3>
         <p>Pick a pack, share your sources (URL, RSS, topic brief), and drop in brand colours and fonts.</p>
       </div>
       <div class="step reveal">
-        <div class="step-num">02 &middot; Script</div>
+        <div class="step-num"><b>02</b> Script</div>
         <h3>We draft, you approve</h3>
         <p>You get hooks and scripts for every video in one batch. Approve, tweak, or reject, all in one pass.</p>
       </div>
       <div class="step reveal">
-        <div class="step-num">03 &middot; Produce</div>
+        <div class="step-num"><b>03</b> Produce</div>
         <h3>Voice, captions, b-roll</h3>
         <p>We generate the voiceover, burn captions with your brand font, and match b-roll to every beat.</p>
       </div>
       <div class="step reveal">
-        <div class="step-num">04 &middot; Deliver</div>
+        <div class="step-num"><b>04</b> Deliver</div>
         <h3>Post-ready MP4s</h3>
         <p>1080&times;1920, under 60s, vertical. Drop them straight into YouTube Shorts, TikTok, or Reels.</p>
       </div>
@@ -829,7 +341,6 @@
 <!-- WHO IT'S FOR -->
 <section id="for" class="shell">
   <div class="section-head reveal">
-    <div class="eyebrow">Who it's for</div>
     <h2>Built for anyone posting short-form.</h2>
   </div>
   <div class="audiences">
@@ -850,8 +361,8 @@
     </div>
   </div>
 
-  <div style="margin-top: 48px; text-align: center;" class="reveal">
-    <a href="work.html" class="btn btn-ghost">See our work <span class="arrow">&rarr;</span></a>
+  <div class="more-link reveal">
+    <a href="work.html" class="btn btn-ghost">See our work</a>
   </div>
 </section>
 
@@ -859,8 +370,7 @@
 <section id="faq" class="shell">
   <div class="faq-grid">
     <div class="reveal">
-      <div class="eyebrow">FAQ</div>
-      <h2 class="serif" style="font-size: 44px; line-height: 1.05; letter-spacing: -0.02em; margin-top: 12px;">Questions people<br>usually ask.</h2>
+      <h2 class="serif">Questions people<br>usually ask.</h2>
     </div>
     <div class="faq-list reveal">
       <div class="faq-item">
@@ -892,10 +402,9 @@
 </section>
 
 <!-- ORDER -->
-<section id="order" class="order">
+<section id="order" class="order" data-tone="dark">
   <div class="shell">
     <div class="section-head reveal">
-      <div class="eyebrow">Order</div>
       <h2>Start a pack.</h2>
       <p>Tell us about your project. We reply within one working day with next steps and an invoice.</p>
     </div>
@@ -908,22 +417,22 @@
             <label class="pack-pick">
               <input type="radio" name="pack" value="10" data-price="84"/>
               <div class="pack-pick-top"><span class="pack-pick-n">10</span><span class="pack-pick-price">&pound;84</span></div>
-              <div class="pack-pick-sub">&pound;8.40 per video &middot; was &pound;120</div>
+              <div class="pack-pick-sub">&pound;8.40 per video, was &pound;120</div>
             </label>
             <label class="pack-pick">
               <input type="radio" name="pack" value="20" data-price="147"/>
               <div class="pack-pick-top"><span class="pack-pick-n">20</span><span class="pack-pick-price">&pound;147</span></div>
-              <div class="pack-pick-sub">&pound;7.35 per video &middot; was &pound;210</div>
+              <div class="pack-pick-sub">&pound;7.35 per video, was &pound;210</div>
             </label>
             <label class="pack-pick">
               <input type="radio" name="pack" value="30" data-price="210" checked/>
               <div class="pack-pick-top"><span class="pack-pick-n">30</span><span class="pack-pick-price">&pound;210</span></div>
-              <div class="pack-pick-sub">&pound;7.00 per video &middot; was &pound;300</div>
+              <div class="pack-pick-sub">&pound;7.00 per video, was &pound;300</div>
             </label>
             <label class="pack-pick">
               <input type="radio" name="pack" value="50" data-price="280"/>
               <div class="pack-pick-top"><span class="pack-pick-n">50</span><span class="pack-pick-price">&pound;280</span></div>
-              <div class="pack-pick-sub">&pound;5.60 per video &middot; was &pound;400</div>
+              <div class="pack-pick-sub">&pound;5.60 per video, was &pound;400</div>
             </label>
           </div>
         </div>
@@ -959,7 +468,7 @@
         </div>
 
         <div class="submit-row">
-          <button type="submit" class="submit-btn" id="submit-btn">Send order <span class="arrow">&rarr;</span></button>
+          <button type="submit" class="submit-btn" id="submit-btn">Send order</button>
           <div class="legal">By sending, you agree to be invoiced for the full pack. We'll reply within one working day. 100% money-back guarantee if you are not happy after three revisions on the template video.</div>
         </div>
       </form>
@@ -992,14 +501,15 @@
 </section>
 
 <!-- FOOTER -->
-<footer>
+<footer data-tone="dark">
   <div class="shell foot">
     <div>&copy; 2026 Clockwork Content. Short-form and long-form video, on schedule.</div>
-    <div><a href="mailto:hello@ClockworkContentCo.com">hello@ClockworkContentCo.com</a> &middot; <a href="https://www.youtube.com/@ClockworkContentCo" target="_blank"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="vertical-align:middle"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg></a></div>
+    <div><a href="mailto:hello@ClockworkContentCo.com">hello@ClockworkContentCo.com</a><a href="https://www.youtube.com/@ClockworkContentCo" target="_blank" aria-label="Clockwork Content on YouTube"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="vertical-align:middle"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg></a></div>
   </div>
 </footer>
 
-<script src="mobile-nav.js"></script>
+<script src="site.js?v=2"></script>
+<script src="mobile-nav.js?v=2"></script>
 <script>
   // -------- reveal on scroll --------
   const reveals = document.querySelectorAll('.reveal');
@@ -1010,7 +520,11 @@
 
   // -------- FAQ accordion --------
   document.querySelectorAll('.faq-q').forEach(q => {
-    q.addEventListener('click', () => q.parentElement.classList.toggle('open'));
+    q.setAttribute('aria-expanded', 'false');
+    q.addEventListener('click', () => {
+      const open = q.parentElement.classList.toggle('open');
+      q.setAttribute('aria-expanded', String(open));
+    });
   });
 
   // -------- package picker -> order form --------
@@ -1099,7 +613,7 @@
       thanks.scrollIntoView({ behavior: 'smooth', block: 'center' });
     } catch (err) {
       submitBtn.disabled = false;
-      submitBtn.innerHTML = 'Send order <span class="arrow">&rarr;</span>';
+      submitBtn.textContent = 'Send order';
       alert('Your order did not send. Please email hello@ClockworkContentCo.com');
     }
   });
@@ -1111,6 +625,15 @@
     var a = e.target.closest && e.target.closest('a[href^="mailto:"]');
     if (a && typeof gtag === 'function') gtag('event', 'email_click');
   });
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="hero.js?v=2"></script>
+<script>
+  // If the 3D hero has not started after a few seconds, show the still picture.
+  setTimeout(function () {
+    var h = document.getElementById('hero');
+    if (h && !h.classList.contains('is-3d')) h.classList.add('no-gl');
+  }, 7000);
 </script>
 </body>
 </html>
