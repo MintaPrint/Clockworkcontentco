@@ -192,7 +192,7 @@ scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnviron
 const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 200);
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth * PR, innerHeight * PR, { type: THREE.HalfFloatType, samples: 4 }));
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.75, 0.5, 1.5);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.6, 0.42, 1.2);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
@@ -246,7 +246,7 @@ function dissolve(mat) {
     sh.vertexShader = 'uniform mat4 uWatchInv;\nvarying vec3 vDw;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n\tvDw = (uWatchInv * modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = 'uniform float uFront;\nvarying vec3 vDw;\n' + NOISE + sh.fragmentShader
       .replace('void main() {', 'void main() {\n\tfloat dd = dSweep(vDw);\n\tif (dd > uFront) discard;')
-      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n\tgl_FragColor.rgb = min(gl_FragColor.rgb, vec3(1.55));\n\tfloat de = 1.0 - smoothstep(0.0, 0.035, uFront - dd);\n\tgl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0, 0.62, 0.9) * 7.0, de);\n\tgl_FragColor.a = max(gl_FragColor.a, de);');
+      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n\tgl_FragColor.rgb = min(gl_FragColor.rgb, vec3(1.55));\n\tfloat de = 1.0 - smoothstep(0.0, 0.018, uFront - dd);\n\tgl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0, 0.66, 0.92) * 3.2, de);\n\tgl_FragColor.a = max(gl_FragColor.a, de);');
   };
   mat.customProgramCacheKey = () => 'dissolve';
   return mat;
@@ -408,7 +408,7 @@ const A = { pos: new Float32Array(N * 3), nrm: new Float32Array(N * 3), col: new
 const PU = {
   uTime: { value: 0 }, uIdle: { value: 1 }, uProj: { value: 1000 }, uGather: { value: 0 }, uFront: DIS.uFront, uWind: { value: 0 }, uMorph: { value: 0 },
   uScreenH: { value: 4.3 }, uScreenC: { value: new THREE.Vector3() }, uTilt: { value: new THREE.Vector2() }, uVidScreen: { value: SCREEN_VID }, uHands: { value: new THREE.Vector3() },
-  uWatchM: { value: new THREE.Matrix4() }, uAtlas: { value: atlasTex }
+  uWatchM: { value: new THREE.Matrix4() }, uAtlas: { value: atlasTex }, uDust: { value: 0 }
 };
 const pg = new THREE.BufferGeometry();
 pg.setAttribute('position', new THREE.BufferAttribute(A.pos, 3)); pg.setAttribute('aNorm', new THREE.BufferAttribute(A.nrm, 3));
@@ -418,7 +418,7 @@ pg.setAttribute('aGrid', new THREE.BufferAttribute(A.grid, 2)); pg.setAttribute(
 const grains = new THREE.Points(pg, new THREE.ShaderMaterial({
   uniforms: PU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   vertexShader: `
-uniform float uTime, uIdle, uProj, uGather, uFront, uWind, uMorph, uScreenH, uVidScreen;
+uniform float uTime, uIdle, uProj, uGather, uFront, uWind, uMorph, uScreenH, uVidScreen, uDust;
 uniform vec3 uScreenC, uHands;
 uniform vec2 uTilt;
 uniform mat4 uWatchM;
@@ -477,7 +477,7 @@ void main() {
   float ws = mix(0.034 + 0.03 * aRand.y, 0.011 + 0.012 * aRand.y, g) * (1.0 + sp * 1.8 + rel * 0.7);
   ws = mix(ws, uScreenH / 256.0 * 1.22, mo);
   gl_PointSize = max(1.5, ws * uProj / -mv.z);
-  vA = vis * mix(0.85, 1.0, mo) * mix(1.0, corner, mo);
+  vA = vis * mix(0.85, 1.0, mo) * mix(1.0, corner, mo) * uDust;
   vCol = col; vSq = mo;
 }`,
   fragmentShader: `
@@ -490,6 +490,128 @@ void main() {
 }`
 }));
 grains.frustumCulled = false; grains.renderOrder = 10; scene.add(grains);
+
+// ---------- the crisp watch: clean lines of light for the opening ----------
+// Every point sits on an exact ring, tick, marker or hand, so the watch reads sharp.
+// Parts: 0 fixed, 1 hour hand, 2 minute hand, 3 seconds hand, 4 bezel, 5 seconds trail, 6 rim, 7 minute ticks.
+const CR = { pos: [], col: [], vid: [], part: [], ang: [], size: [], trail: [] };
+const crPush = (x, y, z, c, part = 0, size = 1, vid = null, trail = 0) => {
+  CR.pos.push(x, y, z); CR.col.push(c[0], c[1], c[2]); CR.vid.push(...(vid || [0, 0, 0])); CR.part.push(part);
+  CR.ang.push(Math.atan2(y, x)); CR.size.push(size); CR.trail.push(trail);
+};
+const crRing = (r, z, c, part, step = 0.012, size = 1) => { const n = Math.round(TAU * r / step); for (let i = 0; i < n; i++) { const a = i / n * TAU; crPush(Math.cos(a) * r, Math.sin(a) * r, z, c, part, size); } };
+const C_WHITE = [1.6, 1.65, 2.0], C_PALE = [1.0, 1.08, 1.5], C_SIDE = [0.5, 0.58, 1.05], C_BACK = [0.34, 0.4, 0.86], C_PINK = [2.4, 0.64, 1.6];
+crRing(1.935, 0.225, C_PALE, 6, 0.012, 1.2);  // the case's outer edge, front
+crRing(1.95, 0.13, C_SIDE, 6, 0.016);        // the case's side
+crRing(1.95, 0.04, C_SIDE, 6, 0.016);
+crRing(1.935, -0.05, C_BACK, 6, 0.014);      // the case's outer edge, back
+crRing(1.62, 0.225, C_WHITE, 8, 0.012, 1.15); // the bezel's inner edge
+crRing(1.6, 0.322, [0.2, 0.28, 0.85], 0, 0.016); // the dial's edge
+for (let k = 0; k < 60; k++) {               // the bezel: 60 dashes that turn slowly
+  const a = k / 60 * TAU, major = k % 5 === 0, r0 = major ? 1.67 : 1.715, r1 = major ? 1.865 : 1.81;
+  for (let r = r0; r <= r1 + 1e-6; r += 0.0125) crPush(Math.cos(a) * r, Math.sin(a) * r, 0.232, major ? C_WHITE : C_PALE, 4, major ? 1.25 : 1);
+}
+for (let k = 0; k < 60; k++) {               // minute ticks, lit up as the seconds hand passes
+  if (k % 5 === 0) continue;
+  const a = k / 60 * TAU;
+  for (let r = 1.47; r <= 1.531; r += 0.015) crPush(Math.sin(a) * r, Math.cos(a) * r, 0.33, C_PALE, 7, 1.15);
+}
+for (let k = 0; k < 12; k++) {               // hour markers: small screens made of dots
+  const a = k / 12 * TAU, cx = Math.sin(a) * 1.2, cy = Math.cos(a) * 1.2, cell = k % 6;
+  rrShape(0.25, 0.42, 0.04).getSpacedPoints(96).slice(0, -1).forEach(q => crPush(cx + q.x, cy + q.y, 0.333, [1.25, 1.3, 1.6], 0, 1));
+  for (let i = 0; i < 7; i++) for (let j = 0; j < 12; j++) {
+    const u = (i + 0.5) / 7, v = (j + 0.5) / 12;
+    crPush(cx + (u - 0.5) * 0.2, cy + (v - 0.5) * 0.36, 0.335, [1, 1, 1], 0, 1.45, [1, ((cell % 3) + u) / 3, (1 - Math.floor(cell / 3) + v) / 2]);
+  }
+}
+const handDots = (len, w, tail, part, z) => {
+  const poly = [[-w / 2, -tail], [w / 2, -tail], [w * 0.28, len], [0, len + w * 0.6], [-w * 0.28, len]];
+  const inside = (x, y) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+  for (let y = -tail; y <= len + w * 0.6; y += 0.012) for (let x = -w / 2; x <= w / 2 + 1e-6; x += 0.012) if (inside(x, y)) crPush(x, y, z, [1.55, 1.6, 1.85], part, 1.1);
+};
+handDots(0.68, 0.085, 0.12, 1, 0.37);
+handDots(1.08, 0.06, 0.14, 2, 0.39);
+for (let y = -0.28; y <= 1.26; y += 0.01) crPush(0, y, 0.41, C_PINK, 3, 1.05);
+for (let s = 0; s < 40; s++) for (let r = 0.98; r <= 1.245; r += 0.022) crPush(0, r, 0.4, [1.6, 0.48, 1.2], 5, 0.95, null, s / 40);
+crRing(0.07, 0.42, C_PINK, 0, 0.011, 1.15); crPush(0, 0, 0.43, C_PINK, 0, 2.4);
+for (let x = 1.93; x <= 2.115; x += 0.046) for (let i = 0; i < 56; i++) { const a = i / 56 * TAU; crPush(x, Math.cos(a) * 0.13, 0.07 + Math.sin(a) * 0.13, C_PALE, 0, 0.9); }
+const CN = CR.part.length;
+const crRand = new Float32Array(CN * 4), crDust = new Float32Array(CN * 3);
+{
+  const r = rng(29);
+  for (let i = 0; i < CN; i++) {
+    crRand.set([r(), r(), r(), r()], i * 4);
+    const rad = 2.4 + 6.8 * Math.sqrt(r()), th = rad * 0.42 + Math.floor(r() * 3) * TAU / 3 + (r() - 0.5) * 0.9;
+    crDust.set([Math.cos(th) * rad, Math.sin(th) * rad * 0.62, (r() - 0.5) * 1.6 - 0.8], i * 3);
+  }
+}
+const CU = {
+  uTime: PU.uTime, uIdle: PU.uIdle, uProj: PU.uProj, uGather: PU.uGather, uFront: DIS.uFront, uHands: PU.uHands, uWatchM: PU.uWatchM, uAtlas: PU.uAtlas,
+  uBezel: { value: 0 }, uChase: { value: 0 }, uChase2: { value: 0 }, uShow: { value: 1 }
+};
+const cg = new THREE.BufferGeometry();
+cg.setAttribute('position', new THREE.Float32BufferAttribute(CR.pos, 3)); cg.setAttribute('aCol', new THREE.Float32BufferAttribute(CR.col, 3));
+cg.setAttribute('aVid', new THREE.Float32BufferAttribute(CR.vid, 3)); cg.setAttribute('aPart', new THREE.Float32BufferAttribute(CR.part, 1));
+cg.setAttribute('aAng', new THREE.Float32BufferAttribute(CR.ang, 1)); cg.setAttribute('aSize', new THREE.Float32BufferAttribute(CR.size, 1));
+cg.setAttribute('aTrail', new THREE.Float32BufferAttribute(CR.trail, 1)); cg.setAttribute('aRand', new THREE.BufferAttribute(crRand, 4)); cg.setAttribute('aDust', new THREE.BufferAttribute(crDust, 3));
+const crisp = new THREE.Points(cg, new THREE.ShaderMaterial({
+  uniforms: CU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: `
+uniform float uTime, uIdle, uProj, uGather, uFront, uBezel, uChase, uShow, uChase2;
+uniform vec3 uHands;
+uniform mat4 uWatchM;
+uniform sampler2D uAtlas;
+attribute vec3 aCol, aVid, aDust;
+attribute vec4 aRand;
+attribute float aPart, aAng, aSize, aTrail;
+varying vec3 vCol; varying float vA;
+${NOISE}
+mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
+void main() {
+  vec3 w = position; float ang = aAng, turn = 0.0;
+  if (aPart > 0.5 && aPart < 3.5) turn = aPart < 1.5 ? uHands.x : (aPart < 2.5 ? uHands.y : uHands.z);
+  else if (aPart > 3.5 && aPart < 4.5) turn = uBezel;
+  else if (aPart > 4.5 && aPart < 5.5) turn = uHands.z + aTrail * 0.75;
+  w.xy = rot(turn) * w.xy; ang += turn;
+  float dd = dSweep(w);
+  vec3 ww = (uWatchM * vec4(w, 1.0)).xyz;
+
+  // the opening: a slow galaxy of dust spirals in and becomes the watch
+  float g = clamp(uGather * 1.45 - aRand.x * 0.45, 0.0, 1.0); g = g * g * (3.0 - 2.0 * g);
+  vec3 d = aDust; d.xy = rot(uTime * (0.05 + 0.05 * aRand.y) * uIdle) * d.xy;
+  vec3 dw = (uWatchM * vec4(d, 1.0)).xyz, path = ww - dw;
+  vec3 pos = mix(dw, ww, g) + vec3(-path.y, path.x, 0.0) * 0.38 * sin(g * 3.14159);
+
+  // the front: points vanish where the steel is solid and flare right at the edge
+  float ah = dd - uFront, vis = smoothstep(-0.004, 0.02, ah), sp = exp(-ah * ah / 0.0007) * step(0.0, ah);
+
+  vec3 base = aVid.x > 0.5 ? texture2D(uAtlas, aVid.yz).rgb * 2.2 + 0.04 : aCol;
+  // a light runs round the rim; ticks glow just after the seconds hand passes them
+  float behindChase = mod(ang - uChase, 6.28318), behindHand = mod(ang - (1.5708 + uHands.z), 6.28318);
+  float chase = step(5.5, aPart) * step(aPart, 6.5) * exp(-behindChase * 2.6) * uIdle * 3.2
+             + step(7.5, aPart) * exp(-mod(uChase2 - ang, 6.28318) * 2.6) * uIdle * 2.4;
+  float tick = step(6.5, aPart) * step(aPart, 7.5) * exp(-behindHand * 2.4);
+  base *= 1.0 + chase + tick * 1.8;
+  vec3 hot = mix(vec3(1.0, 0.42, 0.78), vec3(0.45, 0.6, 1.0), aRand.y) * 2.2;
+  vec3 col = mix(hot, base, g);
+  col = mix(col, vec3(1.0, 0.8, 0.96) * 3.0, sp);
+
+  vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+  gl_Position = projectionMatrix * mv;
+  float ws = mix(0.03 + 0.026 * aRand.y, 0.0125 * aSize, g) * (1.0 + sp * 1.2);
+  gl_PointSize = max(1.2, ws * uProj / -mv.z);
+  float trail = aPart > 4.5 && aPart < 5.5 ? pow(1.0 - aTrail, 1.8) * 0.6 : 1.0;
+  vA = vis * trail * uShow; vCol = col;
+}`,
+  fragmentShader: `
+varying vec3 vCol; varying float vA;
+void main() {
+  float d = length(gl_PointCoord - 0.5), a = smoothstep(0.5, 0.3, d) * vA;
+  if (a < 0.004) discard;
+  gl_FragColor = vec4(vCol, a);
+}`
+}));
+crisp.frustumCulled = false; crisp.renderOrder = 9; scene.add(crisp);
 // a thin glowing edge round the finished screen
 const outline = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(rrShape(4.3 * 0.5625 + 0.1, 4.3 + 0.1, 0.27).getPoints(16).map(q => new THREE.Vector3(q.x, q.y, 0))),
   new THREE.LineBasicMaterial({ color: new THREE.Color(1.7, 1.8, 2.4), transparent: true, opacity: 0, depthWrite: false }));
@@ -505,7 +627,7 @@ const anchors = [
 const tmpV = new THREE.Vector3();
 
 // ---------- the page ----------
-const fx = [[$('c-intro'), -1, 0.21], [$('b1'), 0.25, 0.34], [$('b2'), 0.38, 0.6], [$('b3'), 0.71, 0.86], [$('c-end'), 0.885, 0.985]];
+const fx = [[$('c-intro'), -1, 0.21], [$('b1'), 0.25, 0.34], [$('b2'), 0.38, 0.6], [$('b3'), 0.71, 0.86], [$('c-end'), 0.885, 9]];
 const hint = $('hint');
 const SNAP = location.search.includes('snap'), COARSE = matchMedia('(pointer: coarse)').matches;
 let frameNo = 0;
@@ -536,12 +658,13 @@ function frame(now) {
   const ex = ease(seg(sp, 0.33, 0.48)) * (1 - ease(seg(sp, 0.58, 0.66)));
   const gone = ease(seg(sp, 0.68, 0.8));
   DIS.uFront.value = sp < 0.67 ? lerp(-0.15, 1.15, made) : lerp(1.15, -0.15, gone);
-  PU.uWind.value = sp < 0.67 ? 0 : 1;
+  PU.uWind.value = sp < 0.67 ? 0 : 1; PU.uDust.value = PU.uWind.value; CU.uShow.value = 1 - PU.uWind.value;
+  CU.uBezel.value = (t * 0.05 * idle + sp * 0.8) % TAU; CU.uChase.value = -t * 1.3 * idle; CU.uChase2.value = t * 0.9 * idle + 2.0;
   PU.uMorph.value = seg(sp, 0.74, 0.93);
   PU.uGather.value = gather; PU.uTime.value = idle ? t : 0; PU.uIdle.value = idle;
 
   // the watch: it opens up, the gears turn, the hands keep time
-  W.position.set(wide ? 1.0 + 0.34 * hw(12.6) : 0, 0.15, 0);
+  W.position.set(wide ? 1.0 + 0.4 * hw(12.6) : 0, 0.15, 0);
   W.rotation.set(lerp(0.05, -0.3, ex) + Math.sin(t * 0.4) * 0.02 * idle, lerp(-0.12, wide ? 0.5 : 0.32, ex) + Math.sin(t * 0.3) * 0.04 * idle * (1 - ex), lerp(0, 0.06, ex));
   const turn = sp * TAU * 2.2 + t * 0.12 * idle;
   gears.forEach(g => { g.holder.rotation.z = g.a0 + turn * g.ratio; g.holder.position.z = g.z + g.ex * ex; });
@@ -550,7 +673,7 @@ function frame(now) {
   D.position.z = 0.32 + 1.5 * ex; D.scale.setScalar(1 + 0.06 * ex); dialMat.opacity = lerp(1, 0.12, ex);
   const mins = -(sp * TAU + t * 0.03 * idle), hour = mins / 12 - 1.1, secs = -(t * TAU / 60 * 6 * idle + sp * 30);
   hMin.rotation.z = mins; hHour.rotation.z = hour; hSec.rotation.z = secs; PU.uHands.value.set(hour, mins, secs);
-  glow.material.opacity = 0.5 * (1 - 0.4 * PU.uMorph.value);
+  glow.material.opacity = 0.26 * (1 - 0.4 * PU.uMorph.value);
   W.updateMatrixWorld(true);
   PU.uWatchM.value.copy(W.matrixWorld); DIS.uWatchInv.value.copy(W.matrixWorld).invert();
   PU.uScreenC.value.set(W.position.x, 0.15, 0.3); PU.uScreenH.value = 4.3;
@@ -565,7 +688,8 @@ function frame(now) {
   camera.updateMatrixWorld();
 
   // the words
-  fx.forEach(([el, a, b]) => { const k = window01(sp, a, b); el.style.setProperty('--k', k.toFixed(3)); el.style.visibility = k > 0.002 ? 'visible' : 'hidden'; });
+  const leaving = clamp((r.bottom - 120) / (H * 0.25));
+  fx.forEach(([el, a, b]) => { const k = window01(sp, a, b) * (el.id === 'c-end' ? leaving : 1); el.style.setProperty('--k', k.toFixed(3)); el.style.visibility = k > 0.002 ? 'visible' : 'hidden'; });
   hint.style.opacity = (1 - seg(sp, 0, 0.03)).toFixed(3);
   const tk = seg(ex, 0.6, 0.9);
   anchors.forEach(([id, obj, ox, oy]) => {

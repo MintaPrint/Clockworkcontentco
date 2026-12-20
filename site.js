@@ -15,8 +15,11 @@
     }
     if (document.body.dataset.nav !== tone) document.body.dataset.nav = tone;
   };
-  const queue = () => { if (!queued) { queued = true; requestAnimationFrame(check); } };
+  // the logo's hands turn as you scroll
+  const root = document.documentElement;
+  const spin = () => { const a = scrollY * 0.12; root.style.setProperty('--bm-min', a.toFixed(1) + 'deg'); root.style.setProperty('--bm-hour', (a / 12).toFixed(2) + 'deg'); };
+  const queue = () => { if (!queued) { queued = true; requestAnimationFrame(() => { check(); spin(); }); } };
   addEventListener('scroll', queue, { passive: true });
   addEventListener('resize', queue);
-  check();
+  check(); spin();
 })();
