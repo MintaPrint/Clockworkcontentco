@@ -8,11 +8,11 @@
 Every pack includes scripting, standard narration, captions, b-roll and
 final rendering. Videos are 1080x1920, vertical, under 60 seconds.
 
-Sale: 30% off every pack until 30 November 2026.
-- 10 videos: £84 (£8.40 per video). Normally £120.
-- 20 videos: £147 (£7.35 per video). Normally £210.
-- 30 videos: £210 (£7.00 per video). Normally £300.
-- 50 videos: £280 (£5.60 per video). Normally £400.
+Prices:
+- 10 videos: £84 (£8.40 per video).
+- 20 videos: £147 (£7.35 per video).
+- 30 videos: £210 (£7.00 per video).
+- 50 videos: £280 (£5.60 per video).
 
 ## How it works
 1. Brief: pick a pack. Share your sources (URL, RSS feed or topic) and your brand colours and fonts.
