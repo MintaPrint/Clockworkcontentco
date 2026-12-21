@@ -29,6 +29,8 @@ const TESTGL = /[?&](snap|gl=force)\b/.test(location.search);
 // the still hero for: a page opened part way down, data saver, and phones with 2 GB of memory or less
 const wantsStill = () => scrollY > 40 || !!location.hash || !!(navigator.connection && navigator.connection.saveData) || (!TESTGL && !!navigator.deviceMemory && navigator.deviceMemory <= 2);
 if (wantsStill()) { stillHero(); return; }
+// let the page paint its words first: the graphics check below takes a moment
+await new Promise(r => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 300); });
 // Check for a graphics chip before loading the 3D code. With no WebGL, or with software
 // rendering (no graphics chip, as in page speed tests and some virtual machines), the 3D
 // would be slow, so show the still picture and skip the download.
