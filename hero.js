@@ -420,14 +420,14 @@ for (let k = 0; k < 60; k++) {
   const t = new THREE.Mesh(tickGeo, tickMat), a = k / 60 * TAU; t.position.set(Math.sin(a) * 1.5, Math.cos(a) * 1.5, 0.01); t.rotation.z = -a; D.add(t);
   SRC.push({ mesh: t, w: 40, col: [1.3, 1.35, 1.55] });
 }
-const frameGeo = flatRR(0.33, 0.565, 0.05), frameMat = dissolve(new THREE.MeshBasicMaterial({ color: 0xF4F6FC }), DIS_M);
+const frameGeo = flatRR(0.404, 0.7, 0.052), frameMat = dissolve(new THREE.MeshBasicMaterial({ color: 0xF4F6FC }), DIS_M);
 const markers = [];
 for (let k = 0; k < 12; k++) {
-  const a = k / 12 * TAU, g = new THREE.Group(); g.position.set(Math.sin(a) * 1.12, Math.cos(a) * 1.12, 0.012); D.add(g);
+  const a = k / 12 * TAU, g = new THREE.Group(); g.position.set(Math.sin(a) * 1.45, Math.cos(a) * 1.45, 0.012); D.add(g);
   const mat = dissolve(new THREE.MeshBasicMaterial({ map: atlasTex }), DIS_M);
   const fr = new THREE.Mesh(frameGeo, frameMat); g.add(fr);
-  const sc = new THREE.Mesh(flatRR(0.3, 0.533, 0.035, k), mat); sc.position.z = 0.002; g.add(sc);
-  SRC.push({ mesh: fr, w: 1.3, col: [1.1, 1.15, 1.3], keep: v => Math.abs(v.x) > 0.146 || Math.abs(v.y) > 0.262 });
+  const sc = new THREE.Mesh(flatRR(0.38, 0.676, 0.04, k), mat); sc.position.z = 0.002; g.add(sc);
+  SRC.push({ mesh: fr, w: 1.3, col: [1.1, 1.15, 1.3], keep: v => Math.abs(v.x) > 0.19 || Math.abs(v.y) > 0.338 });
   SRC.push({ mesh: sc, w: 14, col: [1, 1, 1], vid: true });
   markers.push({ g, mat, since: -1 });
 }
@@ -765,8 +765,8 @@ function frame(now) {
     h.s.visible = hearting && age >= 0 && q < 1;
     if (!h.s.visible) return;
     const g = markers[h.k].g;
-    h.s.position.set(g.position.x + Math.sin(age * 5 + h.k) * 0.04, g.position.y + 0.2 + q * 0.5, g.position.z + 0.14);
-    h.s.scale.setScalar(0.1 + 0.08 * Math.min(1, q * 3));
+    h.s.position.set(g.position.x + Math.sin(age * 5 + h.k) * 0.05, g.position.y + 0.3 + q * 0.55, g.position.z + 0.14);
+    h.s.scale.setScalar(0.13 + 0.1 * Math.min(1, q * 3));
     h.s.material.opacity = Math.min(1, q * 8) * (1 - Math.max(0, (q - 0.5) / 0.5));
   });
   glow.material.opacity = 0.26 * (1 - 0.4 * PU.uMorph.value);
