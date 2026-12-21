@@ -34,11 +34,12 @@ Sale: 30% off every pack until 30 November 2026.
 - High-volume daily news updates and recurring series. Quoted per project.
 
 ## Contact
-- Email: hello@clockworkcontentco.com
-- YouTube: https://www.youtube.com/@ClockworkContentCo
+- [Email](mailto:hello@clockworkcontentco.com): hello@clockworkcontentco.com
+- [YouTube](https://www.youtube.com/@ClockworkContentCo): our own channel
 
 ## Key pages
-- Packs and order form: https://clockworkcontentco.com/
-- Long-form: https://clockworkcontentco.com/long-form.html
-- High-volume: https://clockworkcontentco.com/high-volume.html
-- Our work: https://clockworkcontentco.com/work.html
+- [Packs and order form](https://clockworkcontentco.com/): short-form packs, prices, how it works, FAQ and the order form
+- [Long-form](https://clockworkcontentco.com/long-form.html): long-form editing and production
+- [High-volume](https://clockworkcontentco.com/high-volume.html): daily news updates and recurring series
+- [Our work](https://clockworkcontentco.com/work.html): recent short-form edits
+- [Careers](https://clockworkcontentco.com/careers.html): open roles and how to apply

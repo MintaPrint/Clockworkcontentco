@@ -26,9 +26,16 @@ const backOut = t => 1 + 2.70158 * (t - 1) ** 3 + 1.70158 * (t - 1) ** 2;
 
 const hero = document.getElementById('hero'), canvas = document.getElementById('hero-gl');
 const stillHero = () => { hero.classList.add('no-gl'); hero.classList.remove('is-3d', 'gl-on'); };
-const wantsStill = () => scrollY > 40 || !!location.hash || !!(navigator.connection && navigator.connection.saveData);
+// ?gl=force (and ?snap, used for test shots) runs the 3D even on software rendering
+const TESTGL = /[?&](snap|gl=force)\b/.test(location.search);
+// the still hero for: a page opened part way down, data saver, and phones with 2 GB of memory or less
+const wantsStill = () => scrollY > 40 || !!location.hash || !!(navigator.connection && navigator.connection.saveData) || (!TESTGL && !!navigator.deviceMemory && navigator.deviceMemory <= 2);
 if (wantsStill()) { stillHero(); return; }
 try { await Promise.race([document.fonts.load('850 40px "Mona Sans"'), new Promise(r => setTimeout(r, 2500))]); } catch (e) { /* the fallback font is fine */ }
+// build the watch after the page has loaded, when the browser is idle, so the words and buttons come first
+if (document.readyState !== 'complete') await new Promise(r => addEventListener('load', r, { once: true }));
+await new Promise(r => ('requestIdleCallback' in window ? requestIdleCallback(r, { timeout: 1200 }) : setTimeout(r, 150)));
+if (wantsStill()) { stillHero(); return; }
 
 const grain = document.createElement('canvas'); grain.width = grain.height = 128;
 { const g = grain.getContext('2d'), d = g.createImageData(128, 128); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255 | 0; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 22; } g.putImageData(d, 0, 0); }
@@ -248,9 +255,16 @@ const VID = FEED.map((_, i) => new ShortVideo(i));
 
 // ---------- renderer, bloom and the room ----------
 let renderer;
-try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); } catch (e) { stillHero(); return; }
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: !TESTGL }); } catch (e) { stillHero(); return; }
 if (wantsStill()) { stillHero(); renderer.dispose(); return; }
-const PR = Math.min(devicePixelRatio || 1, 1.5);
+// software rendering (no graphics chip, as in page speed tests and some virtual machines) would make
+// the 3D slow for that visitor: show the still instead
+{
+  const glc = renderer.getContext(), dbg = glc.getExtension('WEBGL_debug_renderer_info');
+  const gpu = String(dbg ? glc.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : glc.getParameter(glc.RENDERER));
+  if (!TESTGL && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(gpu)) { stillHero(); renderer.dispose(); return; }
+}
+let PR = Math.min(devicePixelRatio || 1, 1.5);
 renderer.setPixelRatio(PR);
 renderer.setSize(innerWidth, innerHeight, false);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -299,6 +313,15 @@ const atlas = document.createElement('canvas'); atlas.width = VW * 4; atlas.heig
 const actx = atlas.getContext('2d');
 const atlasTex = new THREE.CanvasTexture(atlas); atlasTex.colorSpace = THREE.SRGBColorSpace; atlasTex.generateMipmaps = false; atlasTex.minFilter = THREE.LinearFilter;
 function paintVideos(t, list) { list.forEach(i => { VID[i].draw(t, VS[i].play, VS[i].local); actx.drawImage(VID[i].c, (i % 4) * VW, Math.floor(i / 4) * VH); }); atlasTex.needsUpdate = true; }
+// each tick repaints the videos that are playing (or have just stopped) and one other in turn,
+// so the thumbnails still move a little but most of the drawing is skipped
+let nextThumb = 0; const wasPlaying = FEED.map(() => false);
+function paintTick(t) {
+  const list = [];
+  for (let i = 0; i < VID.length; i++) { const p = VS[i].play > 0.5; if (p || wasPlaying[i]) list.push(i); wasPlaying[i] = p; }
+  for (let n = 0; n < VID.length; n++) { const i = (nextThumb + n) % VID.length; if (!list.includes(i)) { list.push(i); nextThumb = i + 1; break; } }
+  paintVideos(t, list);
+}
 paintVideos(0.5, ALL);
 
 // ---------- the dissolve: one front sweeps across the watch ----------
@@ -455,6 +478,7 @@ const hearts = Array.from({ length: 10 }, () => {
 });
 let heartNext = 0;
 
+await new Promise(r => setTimeout(r, 0)); // let the page breathe between build steps
 // ---------- the particle watch ----------
 // Sampled from the watch's own surfaces, so the grains sit exactly where the steel appears.
 const COLS = 144, ROWS = 256, N = COLS * ROWS;
@@ -579,6 +603,7 @@ void main() {
 }));
 grains.frustumCulled = false; grains.renderOrder = 10; scene.add(grains);
 
+await new Promise(r => setTimeout(r, 0));
 // ---------- the crisp watch: clean lines of light for the opening ----------
 // Every point sits on an exact ring, tick, marker or hand, so the watch reads sharp.
 // Parts: 0 fixed, 1 hour hand, 2 minute hand, 3 seconds hand, 4 bezel, 5 seconds trail, 6 rim, 7 minute ticks.
@@ -710,7 +735,18 @@ const tmpV = new THREE.Vector3();
 const fx = [[$('c-intro'), -1, 0.21], [$('b1'), 0.25, 0.34], [$('b2'), 0.38, 0.6], [$('b3'), 0.71, 0.86], [$('c-end'), 0.885, 9]];
 const hint = $('hint');
 const SNAP = location.search.includes('snap'), COARSE = matchMedia('(pointer: coarse)').matches;
-let frameNo = 0;
+// quality steps down if frames are slow: first no edge smoothing and at most 1.25 pixels per
+// screen pixel, then 1 pixel per screen pixel
+let frameNo = 0, quality = 2, lastFrame = 0; const frameGaps = [];
+function lowerQuality(level) {
+  if (level === 2) {
+    composer.renderTarget1.samples = composer.renderTarget2.samples = 0;
+    composer.renderTarget1.dispose(); composer.renderTarget2.dispose();
+    PR = Math.min(PR, 1.25);
+  } else PR = 1;
+  renderer.setPixelRatio(PR); composer.setPixelRatio(PR);
+  sw = 0; // resize() rebuilds the render targets at the new size
+}
 let sw = 0, sh = 0, sp = 0, intro0 = -1, lastVid = -1, wide = true, D0 = 12.6, WX = 0, WY = 0.15, WYend = 0.15;
 const hw = d => Math.tan(camera.fov * Math.PI / 360) * d * camera.aspect;
 // the canvas and the layout follow the stage, which is the screen you can really see: on
@@ -823,10 +859,22 @@ function frame(now) {
 
   // the videos play at 24 frames a second
   if (sp >= 0.84) { VS[SCREEN_VID].play = 1; VS[SCREEN_VID].local = t; }
-  if (now - lastVid > 1000 / 24 && !(reduce.matches && lastVid > 0)) { lastVid = now; paintVideos(reduce.matches ? 2 : t, sp < 0.84 ? ALL : [SCREEN_VID]); }
+  if (now - lastVid > 1000 / 24 && !(reduce.matches && lastVid > 0)) { lastVid = now; if (reduce.matches) paintVideos(2, ALL); else if (sp < 0.84) paintTick(t); else paintVideos(t, [SCREEN_VID]); }
   composer.render();
+  // once the watch has built, check the frame rate over 60 frames; pauses (hidden tab, hero out of view) do not count
+  if (quality && !SNAP && now - intro0 > 3500) {
+    if (lastFrame > 0 && now - lastFrame < 1000) frameGaps.push(now - lastFrame);
+    if (frameGaps.length >= 60) {
+      frameGaps.sort((a, b) => a - b);
+      if (frameGaps[30] > (COARSE ? 45 : 22)) { lowerQuality(quality); quality--; } else quality = 0;
+      frameGaps.length = 0;
+    }
+  }
+  lastFrame = now;
   if (!hero.classList.contains('gl-on')) hero.classList.add('gl-on');
 }
+try { await renderer.compileAsync(scene, camera); } catch (e) { /* compiles on first use instead */ }
+if (wantsStill() || hero.classList.contains('no-gl')) { stillHero(); renderer.dispose(); return; }
 hero.classList.remove('no-gl'); hero.classList.add('is-3d');
 requestAnimationFrame(frame);
 })();
