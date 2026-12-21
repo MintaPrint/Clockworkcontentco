@@ -28,7 +28,7 @@
   transition: transform .18s ease, opacity .18s ease;
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 1100px) {
   .nav-inner {
     position: relative;
     gap: 10px;

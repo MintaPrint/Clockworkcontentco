@@ -32,6 +32,6 @@
   });
 
   window.addEventListener('resize', () => {
-    if (window.innerWidth > 1000) setMenuOpen(false);
+    if (window.innerWidth > 1100) setMenuOpen(false);
   });
 })();

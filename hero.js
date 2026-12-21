@@ -268,12 +268,17 @@ composer.addPass(new OutputPass());
 // the backdrop: a deep blue glow behind the watch
 const bgC = document.createElement('canvas'); bgC.width = 640; bgC.height = 400;
 const bgTex = new THREE.CanvasTexture(bgC); bgTex.colorSpace = THREE.SRGBColorSpace; scene.background = bgTex;
-function paintBg(wide) {
-  const x = bgC.getContext('2d'), W = bgC.width, H = bgC.height, cx = W * (wide ? 0.68 : 0.5), cy = H * (wide ? 0.46 : 0.36);
-  x.fillStyle = '#03061A'; x.fillRect(0, 0, W, H);
-  const g = x.createRadialGradient(cx, cy, 0, cx, cy, W * 0.62);
+// the canvas keeps one size (a texture's size cannot change once it is on the GPU), so the
+// glow is drawn as an ellipse that the stretch to the screen turns back into a circle
+function paintBg(fx, fy, w, h) {
+  const x = bgC.getContext('2d'), W = bgC.width, H = bgC.height;
+  x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#03061A'; x.fillRect(0, 0, W, H);
+  const R = Math.max(w * (w > h ? 0.62 : 0.8), h * 0.42), rx = R * W / w, ry = R * H / h, cx = W * fx, cy = H * fy;
+  x.setTransform(rx, 0, 0, ry, cx, cy);
+  const g = x.createRadialGradient(0, 0, 0, 0, 0, 1);
   g.addColorStop(0, '#1A2AA0'); g.addColorStop(0.35, '#0D1660'); g.addColorStop(1, 'rgba(3,6,26,0)');
-  x.fillStyle = g; x.fillRect(0, 0, W, H); bgTex.needsUpdate = true;
+  x.fillStyle = g; x.fillRect(-cx / rx, -cy / ry, W / rx, H / ry);
+  x.setTransform(1, 0, 0, 1, 0, 0); bgTex.needsUpdate = true;
 }
 const softC = document.createElement('canvas'); softC.width = softC.height = 128;
 { const x = softC.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.4, 'rgba(255,255,255,0.4)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); }
@@ -706,24 +711,37 @@ const fx = [[$('c-intro'), -1, 0.21], [$('b1'), 0.25, 0.34], [$('b2'), 0.38, 0.6
 const hint = $('hint');
 const SNAP = location.search.includes('snap'), COARSE = matchMedia('(pointer: coarse)').matches;
 let frameNo = 0;
-let sw = 0, sh = 0, sp = 0, intro0 = -1, lastVid = -1, wide = true, D0 = 12.6, WX = 0, WY = 0.15;
+let sw = 0, sh = 0, sp = 0, intro0 = -1, lastVid = -1, wide = true, D0 = 12.6, WX = 0, WY = 0.15, WYend = 0.15;
 const hw = d => Math.tan(camera.fov * Math.PI / 360) * d * camera.aspect;
+// the canvas and the layout follow the stage, which is the screen you can really see: on
+// phones its height leaves out the browser bars, and on Windows its width leaves out the
+// scroll bar, so the words and the watch line up with the nav
+const stage = hero.querySelector('.hero-stage'), cIntro = $('c-intro'), cEnd = $('c-end'), navEl = document.querySelector('.nav');
+const relayout = () => { sw = 0; };
+if ('ResizeObserver' in window) { const ro = new ResizeObserver(relayout); ro.observe(cIntro); ro.observe(cEnd); }
+document.fonts && document.fonts.ready.then(relayout);
 function resize() {
-  const w = innerWidth, h = innerHeight; if (w === sw && h === sh) return; sw = w; sh = h; wide = w / h >= 1;
+  const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h || (w === sw && h === sh)) return; sw = w; sh = h; wide = w / h > 1;
   renderer.setSize(w, h, false); composer.setSize(w, h);
-  camera.aspect = w / h;
-  if (!wide) { camera.zoom = 0.42; camera.setViewOffset(w, h, 0, h * 0.15, w, h); } else { camera.zoom = 1; camera.clearViewOffset(); }
-  camera.updateProjectionMatrix();
-  PU.uProj.value = h * PR / (2 * Math.tan(camera.fov * Math.PI / 360)) * camera.zoom;
-  // on wide screens the words and the watch share the page column (the same edges as the
-  // logo and the Order button): words on the left, the watch's right edge on the column's edge
+  camera.aspect = w / h; camera.zoom = 1; camera.clearViewOffset(); camera.updateProjectionMatrix();
+  const t15 = Math.tan(camera.fov * Math.PI / 360);
+  PU.uProj.value = h * PR / (2 * t15);
+  const navH = navEl ? navEl.offsetHeight : 72, edge = innerWidth <= 640 ? 20 : Math.max(32, (w - 1200) / 2 + 32), cw = w - 2 * edge;
+  let size, cx, cy, cyEnd;
   if (wide) {
-    const edge = w <= 640 ? 20 : Math.max(32, (w - 1200) / 2 + 32), cw = w - 2 * edge, size = Math.min(h * 0.55, cw * 0.38), t15 = Math.tan(camera.fov * Math.PI / 360);
-    D0 = 3.9 * h / (2 * t15 * size);
-    WX = ((edge + cw - size * 0.54) / w - 0.5) * 2 * hw(D0);
-    WY = -36 * (2 * t15 * D0) / h;
-  } else { D0 = 12.6; WX = 0; WY = 0.15; }
-  paintBg(wide);
+    // words on the left, the watch's right edge on the column's right edge (the Order button's)
+    size = Math.min(h * 0.55, cw * 0.38); cx = edge + cw - size * 0.54; cy = h / 2 + navH / 2; cyEnd = cy;
+  } else {
+    // the watch fills the space between the nav and the words; at the end it moves down
+    // into the room the shorter closing words leave
+    const ct = cIntro.offsetTop, ce = cEnd.offsetTop;
+    size = Math.max(96, Math.min(cw, (ct - navH - 20) / 1.1)); cx = w / 2; cy = (navH + ct) / 2 + size * 0.04;
+    cyEnd = Math.max(cy, (navH + ce) / 2);
+  }
+  D0 = 3.9 * h / (2 * t15 * size);
+  const unit = 2 * t15 * D0 / h; // world units per pixel at the watch
+  WX = (cx - w / 2) * unit; WY = (h / 2 - cy) * unit; WYend = (h / 2 - cyEnd) * unit;
+  paintBg(cx / w, cy / h, w, h);
 }
 function window01(p, a, b, f = 0.035) { return clamp(Math.min((p - a) / f, (b - p) / f)); }
 function frame(now) {
@@ -748,7 +766,7 @@ function frame(now) {
   PU.uGather.value = gather; PU.uTime.value = idle ? t : 0; PU.uIdle.value = idle;
 
   // the watch: it opens up, the gears turn, the hands keep time
-  W.position.set(WX, WY, 0);
+  W.position.set(WX, lerp(WY, WYend, ease(seg(sp, 0.7, 0.93))), 0);
   W.rotation.set(lerp(0.05, -0.3, ex) + Math.sin(t * 0.4) * 0.02 * idle, lerp(-0.12, wide ? 0.5 : 0.32, ex) + Math.sin(t * 0.3) * 0.04 * idle * (1 - ex), lerp(0, 0.06, ex));
   const turn = sp * TAU * 2.2 + t * 0.12 * idle;
   gears.forEach(g => { g.holder.rotation.z = g.a0 + turn * g.ratio; g.holder.position.z = g.z + g.ex * ex; });
@@ -787,7 +805,7 @@ function frame(now) {
   // the camera: a slow push in, and a small tilt that follows the mouse
   const tx = 0, zIn = ease(seg(sp, 0.74, 1));
   ptr.x += (ptr.tx - ptr.x) * 0.06; ptr.y += (ptr.ty - ptr.y) * 0.06;
-  camera.position.set(tx + ptr.x * 0.25 * idle, 0.18 * ex - ptr.y * 0.14 * idle, lerp(D0, D0 * 0.945, zIn));
+  camera.position.set(tx + ptr.x * 0.25 * idle, 0.18 * ex - ptr.y * 0.14 * idle, lerp(D0, D0 * 0.945, zIn) * (wide ? 1 : 1 + 0.24 * ex));
   camera.lookAt(tx, 0.05 * ex, 0); camera.rotateZ(Math.sin(gone * Math.PI) * 0.05);
   camera.updateMatrixWorld();
 
@@ -800,7 +818,7 @@ function frame(now) {
     const el = tags[id]; el.style.opacity = tk.toFixed(3); el.style.visibility = tk > 0.002 ? 'visible' : 'hidden';
     if (tk <= 0.002) return;
     tmpV.set(obj.position.x + ox, obj.position.y + oy, obj.position.z + 0.06); W.localToWorld(tmpV); tmpV.project(camera);
-    el.style.transform = `translate(${((tmpV.x + 1) / 2 * innerWidth - 5).toFixed(1)}px, ${((1 - tmpV.y) / 2 * H - 12).toFixed(1)}px)`;
+    el.style.transform = `translate(${((tmpV.x + 1) / 2 * sw - 5).toFixed(1)}px, ${((1 - tmpV.y) / 2 * sh - 12).toFixed(1)}px)`;
   });
 
   // the videos play at 24 frames a second
