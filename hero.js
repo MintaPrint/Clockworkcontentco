@@ -1,15 +1,9 @@
 // Clockwork Content home page hero. Glowing particles gather into a watch, the
 // watch turns solid and opens to show the parts of a video as you scroll, then it
 // breaks back into particles that form a playing vertical video.
-// If WebGL is missing, the page opens part way down, or data saver is on, the hero
-// stays a normal one-screen hero with a still picture instead.
-import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MeshSurfaceSampler } from 'three/addons/math/MeshSurfaceSampler.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+// If WebGL is missing, there is no graphics chip, the page opens part way down, or data
+// saver is on, the hero stays a normal one-screen hero with a still picture instead, and
+// the 3D code (three.js) is not downloaded at all.
 
 (async () => {
 
@@ -25,12 +19,40 @@ const TAU = Math.PI * 2;
 const backOut = t => 1 + 2.70158 * (t - 1) ** 3 + 1.70158 * (t - 1) ** 2;
 
 const hero = document.getElementById('hero'), canvas = document.getElementById('hero-gl');
-const stillHero = () => { hero.classList.add('no-gl'); hero.classList.remove('is-3d', 'gl-on'); };
+const stillHero = () => {
+  hero.classList.add('no-gl'); hero.classList.remove('is-3d', 'gl-on');
+  const img = hero.querySelector('.hero-still'); // load the still picture straight away
+  if (img) { img.loading = 'eager'; img.fetchPriority = 'high'; }
+};
 // ?gl=force (and ?snap, used for test shots) runs the 3D even on software rendering
 const TESTGL = /[?&](snap|gl=force)\b/.test(location.search);
 // the still hero for: a page opened part way down, data saver, and phones with 2 GB of memory or less
 const wantsStill = () => scrollY > 40 || !!location.hash || !!(navigator.connection && navigator.connection.saveData) || (!TESTGL && !!navigator.deviceMemory && navigator.deviceMemory <= 2);
 if (wantsStill()) { stillHero(); return; }
+// Check for a graphics chip before loading the 3D code. With no WebGL, or with software
+// rendering (no graphics chip, as in page speed tests and some virtual machines), the 3D
+// would be slow, so show the still picture and skip the download.
+{
+  const probe = document.createElement('canvas'); probe.width = probe.height = 1;
+  const attrs = { failIfMajorPerformanceCaveat: !TESTGL, powerPreference: 'high-performance' };
+  let gl = null;
+  try { gl = probe.getContext('webgl2', attrs) || probe.getContext('webgl', attrs); } catch (e) { gl = null; }
+  if (!gl) { stillHero(); return; }
+  let gpu = String(gl.getParameter(gl.RENDERER));
+  if (/^webkit webgl$/i.test(gpu)) { const dbg = gl.getExtension('WEBGL_debug_renderer_info'); if (dbg) gpu = String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)); }
+  if (!TESTGL && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(gpu)) { stillHero(); return; }
+}
+// start loading the 3D code now, while the rest of the page loads
+const libs = Promise.all([
+  import('three'),
+  import('three/addons/environments/RoomEnvironment.js'),
+  import('three/addons/math/MeshSurfaceSampler.js'),
+  import('three/addons/postprocessing/EffectComposer.js'),
+  import('three/addons/postprocessing/RenderPass.js'),
+  import('three/addons/postprocessing/UnrealBloomPass.js'),
+  import('three/addons/postprocessing/OutputPass.js')
+]);
+libs.catch(() => {}); // a failed download is handled below, where the code is first needed
 try { await Promise.race([document.fonts.load('850 40px "Mona Sans"'), new Promise(r => setTimeout(r, 2500))]); } catch (e) { /* the fallback font is fine */ }
 // build the watch after the page has loaded, when the browser is idle, so the words and buttons come first
 if (document.readyState !== 'complete') await new Promise(r => addEventListener('load', r, { once: true }));
@@ -254,16 +276,17 @@ class ShortVideo {
 const VID = FEED.map((_, i) => new ShortVideo(i));
 
 // ---------- renderer, bloom and the room ----------
+let THREE, RoomEnvironment, MeshSurfaceSampler, EffectComposer, RenderPass, UnrealBloomPass, OutputPass;
+try {
+  const m = await libs;
+  THREE = m[0];
+  ({ RoomEnvironment } = m[1]); ({ MeshSurfaceSampler } = m[2]); ({ EffectComposer } = m[3]);
+  ({ RenderPass } = m[4]); ({ UnrealBloomPass } = m[5]); ({ OutputPass } = m[6]);
+} catch (e) { stillHero(); return; } // the 3D code did not download: keep the still picture
+if (wantsStill()) { stillHero(); return; }
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: !TESTGL }); } catch (e) { stillHero(); return; }
 if (wantsStill()) { stillHero(); renderer.dispose(); return; }
-// software rendering (no graphics chip, as in page speed tests and some virtual machines) would make
-// the 3D slow for that visitor: show the still instead
-{
-  const glc = renderer.getContext(), dbg = glc.getExtension('WEBGL_debug_renderer_info');
-  const gpu = String(dbg ? glc.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : glc.getParameter(glc.RENDERER));
-  if (!TESTGL && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(gpu)) { stillHero(); renderer.dispose(); return; }
-}
 let PR = Math.min(devicePixelRatio || 1, 1.5);
 renderer.setPixelRatio(PR);
 renderer.setSize(innerWidth, innerHeight, false);
