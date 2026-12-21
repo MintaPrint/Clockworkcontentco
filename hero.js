@@ -261,7 +261,7 @@ scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnviron
 const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 200);
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth * PR, innerHeight * PR, { type: THREE.HalfFloatType, samples: 4 }));
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.6, 0.42, 1.2);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.5, 0.4, 1.2);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
@@ -706,7 +706,7 @@ const fx = [[$('c-intro'), -1, 0.21], [$('b1'), 0.25, 0.34], [$('b2'), 0.38, 0.6
 const hint = $('hint');
 const SNAP = location.search.includes('snap'), COARSE = matchMedia('(pointer: coarse)').matches;
 let frameNo = 0;
-let sw = 0, sh = 0, sp = 0, intro0 = -1, lastVid = -1, wide = true;
+let sw = 0, sh = 0, sp = 0, intro0 = -1, lastVid = -1, wide = true, D0 = 12.6, WX = 0, WY = 0.15;
 const hw = d => Math.tan(camera.fov * Math.PI / 360) * d * camera.aspect;
 function resize() {
   const w = innerWidth, h = innerHeight; if (w === sw && h === sh) return; sw = w; sh = h; wide = w / h >= 1;
@@ -715,6 +715,14 @@ function resize() {
   if (!wide) { camera.zoom = 0.42; camera.setViewOffset(w, h, 0, h * 0.15, w, h); } else { camera.zoom = 1; camera.clearViewOffset(); }
   camera.updateProjectionMatrix();
   PU.uProj.value = h * PR / (2 * Math.tan(camera.fov * Math.PI / 360)) * camera.zoom;
+  // on wide screens the words and the watch share the page column (the same edges as the
+  // logo and the Order button): words on the left, the watch's right edge on the column's edge
+  if (wide) {
+    const edge = w <= 640 ? 20 : Math.max(32, (w - 1200) / 2 + 32), cw = w - 2 * edge, size = Math.min(h * 0.55, cw * 0.38), t15 = Math.tan(camera.fov * Math.PI / 360);
+    D0 = 3.9 * h / (2 * t15 * size);
+    WX = ((edge + cw - size * 0.54) / w - 0.5) * 2 * hw(D0);
+    WY = -36 * (2 * t15 * D0) / h;
+  } else { D0 = 12.6; WX = 0; WY = 0.15; }
   paintBg(wide);
 }
 function window01(p, a, b, f = 0.035) { return clamp(Math.min((p - a) / f, (b - p) / f)); }
@@ -740,7 +748,7 @@ function frame(now) {
   PU.uGather.value = gather; PU.uTime.value = idle ? t : 0; PU.uIdle.value = idle;
 
   // the watch: it opens up, the gears turn, the hands keep time
-  W.position.set(wide ? 1.0 + 0.4 * hw(12.6) : 0, 0.15, 0);
+  W.position.set(WX, WY, 0);
   W.rotation.set(lerp(0.05, -0.3, ex) + Math.sin(t * 0.4) * 0.02 * idle, lerp(-0.12, wide ? 0.5 : 0.32, ex) + Math.sin(t * 0.3) * 0.04 * idle * (1 - ex), lerp(0, 0.06, ex));
   const turn = sp * TAU * 2.2 + t * 0.12 * idle;
   gears.forEach(g => { g.holder.rotation.z = g.a0 + turn * g.ratio; g.holder.position.z = g.z + g.ex * ex; });
@@ -772,14 +780,14 @@ function frame(now) {
   glow.material.opacity = 0.26 * (1 - 0.4 * PU.uMorph.value);
   W.updateMatrixWorld(true);
   PU.uWatchM.value.copy(W.matrixWorld); DIS.uWatchInv.value.copy(W.matrixWorld).invert();
-  PU.uScreenC.value.set(W.position.x, 0.15, 0.3); PU.uScreenH.value = 4.3;
+  PU.uScreenC.value.set(W.position.x, W.position.y, 0.3); PU.uScreenH.value = 4.3;
   const done = seg(PU.uMorph.value, 0.86, 1), tX = ptr.x * 0.16 * idle * done, tY = -ptr.y * 0.1 * idle * done;
   PU.uTilt.value.set(tX, tY); outline.position.copy(PU.uScreenC.value); outline.rotation.set(tY, -tX, 0); outline.material.opacity = done;
 
   // the camera: a slow push in, and a small tilt that follows the mouse
-  const tx = wide ? 1.0 : 0, zIn = ease(seg(sp, 0.74, 1));
+  const tx = 0, zIn = ease(seg(sp, 0.74, 1));
   ptr.x += (ptr.tx - ptr.x) * 0.06; ptr.y += (ptr.ty - ptr.y) * 0.06;
-  camera.position.set(tx + ptr.x * 0.25 * idle, 0.18 * ex - ptr.y * 0.14 * idle, lerp(12.6, 11.9, zIn));
+  camera.position.set(tx + ptr.x * 0.25 * idle, 0.18 * ex - ptr.y * 0.14 * idle, lerp(D0, D0 * 0.945, zIn));
   camera.lookAt(tx, 0.05 * ex, 0); camera.rotateZ(Math.sin(gone * Math.PI) * 0.05);
   camera.updateMatrixWorld();
 
