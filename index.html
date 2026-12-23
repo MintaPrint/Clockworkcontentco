@@ -406,6 +406,7 @@
 
     <div class="order-form">
       <form class="form-block" id="order-form" novalidate>
+        <input type="text" name="_honey" hidden tabindex="-1" autocomplete="off">
         <div class="field">
           <label class="field-label">Package <span class="req">*</span></label>
           <div class="pack-picker">
@@ -556,8 +557,9 @@
   updateSummary();
 
   // -------- form submission --------
-  // Orders are forwarded by FormSubmit to this inbox.
-  const WEBHOOK_URL = 'https://formsubmit.co/ajax/dominiccjohnson@gmail.com';
+  // Orders are sent by FormSubmit to the owner's inbox. The random string stands in for the
+  // email address, so the address never appears in the page.
+  const WEBHOOK_URL = 'https://formsubmit.co/ajax/dea93d0ec44fd77a985c1096744615a6';
 
   const form = document.getElementById('order-form');
   const submitBtn = document.getElementById('submit-btn');
@@ -583,6 +585,7 @@
       niche: form.elements.niche.value.trim(),
       sources: form.elements.sources.value.trim(),
       notes: form.elements.notes.value.trim(),
+      _honey: form.elements._honey.value,
       submittedAt: new Date().toISOString(),
         _subject: 'New Clockwork Content Order - ' + form.elements.pack.value + ' videos',
         _template: 'table',
